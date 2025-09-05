@@ -1,9 +1,12 @@
 import inquirer from 'inquirer';
-
-
-
+import fs from 'fs';
 
 class TodoList {
+	static loadFromFile(path) {
+		const rawData = fs.readFileSync(path, 'utf8');
+		return new TodoList(JSON.parse(rawData));
+	}
+
 	constructor(tasks = []) {
 		this.tasks = tasks;
 	}
@@ -62,7 +65,14 @@ async function promptNewTasks()
 
 async function main()
 {
-	let todoList = new TodoList(); 
+	const STORAGE_PATH = 'tasks.json';
+	
+	let todoList;
+	if (fs.existsSync(STORAGE_PATH)) {
+		todoList = TodoList.loadFromFile(STORAGE_PATH);
+	} else {
+		todoList = new TodoList();
+	}
 	while (true) {
 		const actionAnswer = await inquirer.prompt([
 			{
@@ -101,7 +111,15 @@ async function main()
 				
 			break;
 			case "q":
+				const data = JSON.stringify(todoList.tasks);
+				try {
+					fs.writeFileSync(STORAGE_PATH, data);
+					console.log(`Todo list has been saved to ${STORAGE_PATH}`);
+				} catch (err) {
+					console.error('Error writing file:', err);
+				}
 				return;
+			break;
 		}
 
 		console.log();
