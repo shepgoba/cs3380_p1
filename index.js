@@ -51,10 +51,16 @@ async function promptNewTasks()
 				message: "Enter the new task's name (or q to exit):",
 			}
 		]);
-		
+				
 		const newTaskName = newTaskNameAnswer.task_name;
+
+		// prevent empty strings
+		if (!newTaskName)
+			continue;
+
 		if (newTaskName === "q")
 			break;
+
 
 		const newTask = new TodoListTask(newTaskName);
 		tasks.push(newTask);
@@ -67,12 +73,15 @@ async function main()
 {
 	const STORAGE_PATH = 'tasks.json';
 	
+	// load stored task list from STORAGE_PATH
 	let todoList;
 	if (fs.existsSync(STORAGE_PATH)) {
 		todoList = TodoList.loadFromFile(STORAGE_PATH);
 	} else {
 		todoList = new TodoList();
 	}
+
+	// main loop
 	while (true) {
 		const actionAnswer = await inquirer.prompt([
 			{
@@ -104,13 +113,30 @@ async function main()
 					{
 						type: "list",
 						name: "task_name",
-						message: "Which task would you like to mark completed?",
+						message: "Which task would you like to mark as completed?",
 						choices: todoList.tasks.map((task) => task.task_name)
 					}
 				]);
-				
+
+				console.log('task name' + completedTaskAnswer.task_name);
+
+				const task = todoList.tasks.filter(t => t.task_name === completedTaskAnswer.task_name)[0];
+				task.completed = true;
+			break;
+			case "r":
+				const taskToRemove = await inquirer.prompt([
+					{
+						type: "list",
+						name: "task_name",
+						message: "Which task would you like to delete?",
+						choices: todoList.tasks.map((task) => task.task_name)
+					}
+				]);
+
+				todoList.tasks = todoList.tasks.filter(t => t.task_name !== taskToRemove.task_name);
 			break;
 			case "q":
+				// quit, save data to file
 				const data = JSON.stringify(todoList.tasks);
 				try {
 					fs.writeFileSync(STORAGE_PATH, data);
